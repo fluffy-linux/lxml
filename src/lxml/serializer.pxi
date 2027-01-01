@@ -1,8 +1,5 @@
 # XML serialization and output functions
 
-cdef object GzipFile
-from gzip import GzipFile
-
 
 cdef class SerialisationError(LxmlError):
     """A libxml2 error that occurred during serialisation.
@@ -526,9 +523,6 @@ cdef _write_cdata_string(tree.xmlOutputBuffer* buf, bytes bstring):
 cdef object io_open
 from io import open as io_open
 
-cdef object gzip
-import gzip
-
 cdef object getwriter
 from codecs import getwriter
 cdef object utf8_writer = getwriter('utf8')
@@ -543,14 +537,16 @@ def _open_utf8_file(file, compression=0):
     file = _getFSPathOrObject(file)
     if _isString(file):
         if compression:
-            with gzip.GzipFile(file, mode='wb', compresslevel=compression) as zf:
+            from gzip import GzipFile
+            with GzipFile(file, mode='wb', compresslevel=compression) as zf:
                 yield utf8_writer(zf)
         else:
             with io_open(file, 'w', encoding='utf8') as f:
                 yield f
     else:
         if compression:
-            with gzip.GzipFile(fileobj=file, mode='wb', compresslevel=compression) as zf:
+            from gzip import GzipFile
+            with GzipFile(fileobj=file, mode='wb', compresslevel=compression) as zf:
                 yield utf8_writer(zf)
         else:
             yield utf8_writer(file)
@@ -566,6 +562,7 @@ cdef class _FilelikeWriter:
 
     def __cinit__(self, filelike, exc_context=None, compression=None, close=False):
         if compression is not None and compression > 0:
+            from gzip import GzipFile
             filelike = GzipFile(
                 fileobj=filelike, mode='wb', compresslevel=compression)
             self._close_filelike = filelike.close
@@ -634,6 +631,7 @@ cdef _tofilelike(f, _Element element, encoding, doctype, method,
     if c_method == OUTPUT_METHOD_TEXT:
         data = _textToString(element._c_node, encoding, with_tail)
         if compression:
+            from gzip import GzipFile
             bytes_out = BytesIO()
             with GzipFile(fileobj=bytes_out, mode='wb', compresslevel=compression) as gzip_file:
                 gzip_file.write(data)
